@@ -87,6 +87,9 @@ th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
 td.d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
 tr:last-child td{border-bottom:none}
 @media (max-width:600px){.bar{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}.days{margin-left:0;width:100%;justify-content:space-between}.days b{min-width:0}article{padding:16px 14px}h2{font-size:18px}main{padding:14px 12px 60px}}
+.lock{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
+.lock input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.lock button{padding:9px 12px}
 .empty{padding:40px 0;text-align:center;color:var(--muted)}
 </style>
 </head>
@@ -105,9 +108,8 @@ tr:last-child td{border-bottom:none}
 <main id="main"></main>
 <script>document.write('<script src="data/papers.js?d=' + new Date().toISOString().slice(0,13) + '"><\/script>');</script>
 <script>
-(function(){
-const D = window.BATHY || {papers:[], backlog:[], built:""};
 const $ = id => document.getElementById(id);
+function start(D){
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const safeUrl = u => /^https?:\/\//.test(u||"") ? esc(u) : "#";
 const days = [...new Set(D.papers.map(p => p.shown))].sort();
@@ -207,7 +209,48 @@ $("main").addEventListener("click", e => {
   const id = b.dataset.star; if (stars[id]) delete stars[id]; else stars[id] = 1; saveStars(); render();
 });
 render();
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+// ---- start-up: plain data on this Mac, passphrase-locked data online ----
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const unhex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(box, keyBytes){
+  const iv = unb64(box.iv), ct = unb64(box.ct), msg = new Uint8Array(iv.length + ct.length);
+  msg.set(iv); msg.set(ct, iv.length);
+  const macKey = await crypto.subtle.importKey("raw", keyBytes.slice(32), {name:"HMAC", hash:"SHA-256"}, false, ["verify"]);
+  if (!await crypto.subtle.verify("HMAC", macKey, unb64(box.mac), msg)) return null;
+  const encKey = await crypto.subtle.importKey("raw", keyBytes.slice(0, 32), "AES-CBC", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC", iv}, encKey, ct)));
+}
+async function deriveKey(pass, box){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt: unhex(box.salt), iterations: box.iter}, base, 512));
+}
+function lockScreen(box, msg){
+  document.querySelector("nav").style.visibility = "hidden"; $("days").style.visibility = "hidden";
+  $("main").innerHTML = `<form class="lock" id="lockform"><h2>This copy is locked</h2><p class="note">Enter your Bathy Daily passphrase. This device remembers it afterwards.</p>
+    <input type="password" id="pass" autocomplete="current-password" placeholder="Passphrase" autofocus>
+    <button class="on" id="go">Unlock</button><p class="note stale" id="lockmsg">${msg || ""}</p></form>`;
+  $("lockform").onsubmit = async e => {
+    e.preventDefault(); $("go").disabled = true; $("lockmsg").textContent = "Unlocking…";
+    try {
+      const key = await deriveKey($("pass").value, box), data = await unlock(box, key);
+      if (!data){ $("lockmsg").textContent = "Wrong passphrase."; $("go").disabled = false; return; }
+      try { localStorage.setItem("bathy-key", hex(key)); } catch(e){}
+      document.querySelector("nav").style.visibility = "visible"; start(data);
+    } catch(err){ $("lockmsg").textContent = "Could not unlock on this browser."; $("go").disabled = false; }
+  };
+}
+(async function boot(){
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (window.BATHY) return start(window.BATHY);
+  let box = null;
+  try { const r = await fetch("data/papers.enc.json", {cache: "no-cache"}); if (r.ok) box = await r.json(); } catch(e){}
+  if (!box) return start({papers:[], backlog:[], built:""});
+  let saved = null; try { saved = localStorage.getItem("bathy-key"); } catch(e){}
+  if (saved){ try { const data = await unlock(box, unhex(saved)); if (data) return start(data); } catch(e){} }
+  lockScreen(box, saved ? "The passphrase was changed. Enter the new one." : "");
 })();
 </script>
 </body>
