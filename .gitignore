@@ -1,0 +1,5 @@
+# Only the public copy of the app (docs/) goes to GitHub.
+/*
+!/docs
+!/.gitignore
+.DS_Store

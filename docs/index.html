@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bathy Daily</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6e8a">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bathy Daily">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#f4f6f7; --card:#ffffff; --ink:#14232b; --muted:#5b6b74; --line:#dde3e6;
+  --accent:#0b6e8a; --accent-soft:#d9edf3; --bar:#9db7c2; --warn:#b4541a; --idea:#fff6e0; --idea-line:#e2b54a;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e171c; --card:#16232a; --ink:#e6eef2; --muted:#93a5af; --line:#28383f;
+    --accent:#5cc3e0; --accent-soft:#143744; --bar:#4b6570; --warn:#f0975b; --idea:#2b2616; --idea-line:#8a6d22; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+h1 span{color:var(--accent)}
+nav{display:flex;gap:4px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+button:disabled{opacity:.35;cursor:default}
+.days{margin-left:auto;display:flex;gap:6px;align-items:center}
+.days b{min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.note{color:var(--muted);font-size:14px;margin:0 0 16px}
+.stale{color:var(--warn)}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:22px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px}
+.chip.q1{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+.num{font-weight:700;color:var(--accent)}
+h2{font-size:20px;line-height:1.3;margin:8px 0 2px}
+h2 a{color:var(--ink);text-decoration:none}
+h2 a:hover{color:var(--accent);text-decoration:underline}
+.authors{color:var(--muted);font-size:14px;margin:0 0 12px}
+ul.pts{margin:0;padding-left:20px}
+ul.pts li{margin:6px 0}
+ul.pts li.idea{list-style:none;margin-left:-20px;margin-top:12px;background:var(--idea);border-left:4px solid var(--idea-line);border-radius:6px;padding:8px 12px}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+@media (max-width:860px){.figs{grid-template-columns:1fr}}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;min-width:0}
+figure h3{font-size:14px;margin:0 0 2px}
+.unit{font-size:12px;color:var(--muted);margin-bottom:8px}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:auto;padding-top:10px}
+.row{margin:7px 0}
+.row .lab{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.row .lab b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:12px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:3px;margin-top:3px}
+.fill{position:absolute;top:0;bottom:0;left:0;background:var(--bar);border-radius:3px}
+.fill.hi{background:var(--accent)}
+.fill.worse{background:var(--warn)}
+.pair .track{height:9px;margin-top:2px}
+.pair small{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between}
+.delta{font-size:12px;font-weight:600}
+.delta.good{color:var(--accent)} .delta.bad{color:var(--warn)}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.step{border:1px solid var(--line);background:var(--accent-soft);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;text-align:center}
+.step small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.arrow{text-align:center;color:var(--muted);line-height:1;font-size:13px;padding:2px 0}
+.stats{display:grid;gap:8px}
+.stat{background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font-size:22px;line-height:1.15;color:var(--accent)}
+.stat span{font-size:12.5px;color:var(--muted)}
+.foot{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--muted)}
+.star{border:none;padding:0;font-size:13px;color:var(--muted)}
+.star.on{background:none;color:var(--idea-line);font-weight:600}
+input[type=search]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;width:min(420px,100%)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+@media (max-width:600px){.bar{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}.days{margin-left:0;width:100%;justify-content:space-between}.days b{min-width:0}article{padding:16px 14px}h2{font-size:18px}main{padding:14px 12px 60px}}
+.empty{padding:40px 0;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Bathy <span>Daily</span></h1>
+  <nav>
+    <button id="t-day" class="on">Papers</button>
+    <button id="t-star">Starred</button>
+    <button id="t-lib">Library</button>
+  </nav>
+  <div class="days" id="days">
+    <button id="prev" title="Older day">←</button><b id="daylabel"></b><button id="next" title="Newer day">→</button>
+  </div>
+</div></header>
+<main id="main"></main>
+<script>document.write('<script src="data/papers.js?d=' + new Date().toISOString().slice(0,13) + '"><\/script>');</script>
+<script>
+(function(){
+const D = window.BATHY || {papers:[], backlog:[], built:""};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const safeUrl = u => /^https?:\/\//.test(u||"") ? esc(u) : "#";
+const days = [...new Set(D.papers.map(p => p.shown))].sort();
+let dayIdx = days.length - 1, view = "day";
+let stars = {};
+try { stars = JSON.parse(localStorage.getItem("bathy-stars") || "{}"); } catch(e){}
+const saveStars = () => { try { localStorage.setItem("bathy-stars", JSON.stringify(stars)); } catch(e){} };
+const fmtDay = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const fmtNum = v => typeof v === "number" ? String(v) : esc(v);
+
+function figBars(f){
+  const max = f.max || Math.max(...f.items.map(i => i.value)) * 1.08;
+  return f.items.map(i => `<div class="row"><div class="lab"><span>${esc(i.label)}</span><b>${esc(i.text || i.value)}</b></div>
+    <div class="track"><div class="fill ${i.hi ? "hi" : ""}" style="width:${Math.max(1, i.value / max * 100)}%"></div></div></div>`).join("");
+}
+function figRange(f){
+  const max = f.max || Math.max(...f.items.map(i => i.hi)) * 1.08;
+  return f.items.map(i => `<div class="row"><div class="lab"><span>${esc(i.label)}</span><b>${esc(i.lo)} – ${esc(i.hi)}</b></div>
+    <div class="track"><div class="fill hi" style="left:${i.lo / max * 100}%;width:${(i.hi - i.lo) / max * 100}%"></div></div></div>`).join("");
+}
+function figCompare(f){
+  const max = Math.max(...f.items.flatMap(i => [i.before, i.after])) * 1.08;
+  const lower = f.better !== "higher";
+  return f.items.map(i => {
+    const good = lower ? i.after < i.before : i.after > i.before;
+    const pct = Math.round((i.after - i.before) / i.before * 100);
+    return `<div class="row pair"><div class="lab"><span>${esc(i.label)}</span><span class="delta ${good ? "good" : "bad"}">${pct > 0 ? "+" : ""}${pct}% ${good ? "better" : "worse"}</span></div>
+      <small><span>${esc(f.beforeLabel || "before")}</span><b>${esc(i.before)}</b></small><div class="track"><div class="fill" style="width:${i.before / max * 100}%"></div></div>
+      <small><span>${esc(f.afterLabel || "after")}</span><b>${esc(i.after)}</b></small><div class="track"><div class="fill ${good ? "hi" : "worse"}" style="width:${i.after / max * 100}%"></div></div></div>`;
+  }).join("");
+}
+function figFlow(f){
+  return `<div class="flow">` + f.steps.map(s => `<div class="step">${esc(s.label)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>`).join(`<div class="arrow">↓</div>`) + `</div>`;
+}
+function figStats(f){
+  return `<div class="stats">` + f.items.map(i => `<div class="stat"><b>${esc(i.value)}</b><span>${esc(i.label)}</span></div>`).join("") + `</div>`;
+}
+const FIG = {bars:figBars, range:figRange, compare:figCompare, flow:figFlow, stats:figStats};
+function figure(f){
+  const unit = f.unit ? `<div class="unit">${esc(f.unit)}${f.better ? ` · ${esc(f.better)} is better` : ""}</div>` : `<div class="unit">&nbsp;</div>`;
+  return `<figure><h3>${esc(f.title)}</h3>${unit}${(FIG[f.type] || (() => ""))(f)}${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>`;
+}
+function card(p, n){
+  const pts = p.bullets.slice(0, 5).map(b => {
+    const m = /^For your study:\s*/i.exec(b);
+    return m ? `<li class="idea"><b>For your study:</b> ${esc(b.slice(m[0].length))}</li>` : `<li>${esc(b)}</li>`;
+  }).join("");
+  const on = !!stars[p.id];
+  return `<article>
+    <div class="meta">${n ? `<span class="num">${n}</span>` : ""}<span>${esc(p.journal)}</span>${p.q1 ? `<span class="chip q1">Q1</span>` : ""}
+      <span>published ${esc(p.date)}</span>${p.oa && p.oa !== "closed" ? `<span class="chip">open access</span>` : ""}
+      ${(p.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+    <h2><a href="${safeUrl(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h2>
+    <p class="authors">${esc(p.authors)}</p>
+    <ul class="pts">${pts}</ul>
+    <div class="figs">${p.figs.slice(0, 3).map(figure).join("")}</div>
+    <div class="foot"><span>Figures are redrawn from numbers in the paper's ${esc(p.basis)}. <a href="${safeUrl(p.url)}" target="_blank" rel="noopener">Open the paper</a> for the original figures.</span>
+      <button class="star ${on ? "on" : ""}" data-star="${esc(p.id)}">${on ? "★ Starred" : "☆ Star"}</button></div>
+  </article>`;
+}
+function render(){
+  for (const [id, v] of [["t-day","day"],["t-star","star"],["t-lib","lib"]]) $(id).classList.toggle("on", view === v);
+  $("days").style.visibility = view === "day" ? "visible" : "hidden";
+  const m = $("main");
+  if (view === "day"){
+    if (!days.length){ m.innerHTML = `<div class="empty">No papers yet. The daily update has not run.</div>`; return; }
+    const day = days[dayIdx], list = D.papers.filter(p => p.shown === day);
+    $("daylabel").textContent = fmtDay(day);
+    $("prev").disabled = dayIdx === 0; $("next").disabled = dayIdx === days.length - 1;
+    const latest = dayIdx === days.length - 1;
+    const stale = latest && day < todayIso();
+    m.innerHTML = `<p class="note ${stale ? "stale" : ""}">${list.length} paper${list.length === 1 ? "" : "s"} for ${fmtDay(day)}${stale ? ". Today's update has not arrived yet; these are the most recent." : latest ? ", newest first." : "."}</p>`
+      + list.map((p, i) => card(p, i + 1)).join("");
+  } else if (view === "star"){
+    const list = D.papers.filter(p => stars[p.id]);
+    m.innerHTML = list.length ? `<p class="note">${list.length} starred.</p>` + list.map(p => card(p)).join("")
+      : `<div class="empty">Nothing starred yet. Use ☆ Star on a paper to keep it here.</div>`;
+  } else {
+    m.innerHTML = `<div class="tools"><input type="search" id="q" placeholder="Search title, journal, author"><label><input type="checkbox" id="q1only"> Q1 journals only</label><span class="note" id="count" style="margin:0"></span></div><div class="tablewrap"><table><thead><tr><th>Published</th><th>Paper</th><th>Journal</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+    const draw = () => {
+      const q = $("q").value.toLowerCase(), q1 = $("q1only").checked;
+      const list = D.backlog.filter(b => (!q1 || b.q1) && (!q || (b.title + " " + b.journal + " " + b.authors).toLowerCase().includes(q)));
+      $("count").textContent = `${list.length} of ${D.backlog.length} papers since 2021 · ${D.backlog.filter(b => b.read).length} summarised`;
+      $("rows").innerHTML = list.slice(0, 400).map(b => `<tr><td class="d">${esc(b.date)}</td><td><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a><br><span class="note">${esc(b.authors)}</span></td><td>${esc(b.journal)} ${b.q1 ? `<span class="chip q1">Q1</span>` : ""}</td><td>${b.read ? "Summarised" : "In queue"}</td></tr>`).join("");
+    };
+    $("q").oninput = draw; $("q1only").onchange = draw; draw();
+  }
+}
+$("t-day").onclick = () => { view = "day"; render(); };
+$("t-star").onclick = () => { view = "star"; render(); };
+$("t-lib").onclick = () => { view = "lib"; render(); };
+$("prev").onclick = () => { if (dayIdx > 0){ dayIdx--; render(); scrollTo(0,0); } };
+$("next").onclick = () => { if (dayIdx < days.length - 1){ dayIdx++; render(); scrollTo(0,0); } };
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-star]"); if (!b) return;
+  const id = b.dataset.star; if (stars[id]) delete stars[id]; else stars[id] = 1; saveStars(); render();
+});
+render();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
