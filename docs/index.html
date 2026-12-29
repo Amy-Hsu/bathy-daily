@@ -22,7 +22,7 @@
     --accent:#5cc3e0; --accent-soft:#143744; --bar:#4b6570; --warn:#f0975b; --idea:#2b2616; --idea-line:#8a6d22; }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif}
 a{color:var(--accent)}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
@@ -46,6 +46,7 @@ article{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 h2{font-size:20px;line-height:1.3;margin:8px 0 2px}
 h2 a{color:var(--ink);text-decoration:none}
 h2 a:hover{color:var(--accent);text-decoration:underline}
+.orig{color:var(--muted);font-size:14px;margin:0 0 2px}
 .authors{color:var(--muted);font-size:14px;margin:0 0 12px}
 ul.pts{margin:0;padding-left:20px}
 ul.pts li{margin:6px 0}
@@ -86,7 +87,7 @@ th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);verti
 th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
 td.d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
 tr:last-child td{border-bottom:none}
-@media (max-width:600px){.bar{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}.days{margin-left:0;width:100%;justify-content:space-between}.days b{min-width:0}article{padding:16px 14px}h2{font-size:18px}main{padding:14px 12px 60px}}
+@media (max-width:600px){h1{font-size:17px}nav{gap:3px}nav button,#lang{font-size:14px;padding:7px 5px}#lang{margin-left:auto}.bar{gap:8px 6px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}.days{margin-left:0;width:100%;justify-content:space-between}.days b{min-width:0}article{padding:16px 14px}h2{font-size:18px}main{padding:14px 12px 60px}}
 .lock{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
 .lock input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .lock button{padding:9px 12px}
@@ -101,14 +102,66 @@ tr:last-child td{border-bottom:none}
     <button id="t-star">Starred</button>
     <button id="t-lib">Library</button>
   </nav>
+  <button id="lang" title="Language / 語言"></button>
   <div class="days" id="days">
-    <button id="prev" title="Older day">←</button><b id="daylabel"></b><button id="next" title="Newer day">→</button>
+    <button id="prev">←</button><b id="daylabel"></b><button id="next">→</button>
   </div>
 </div></header>
 <main id="main"></main>
 <script>document.write('<script src="data/papers.js?d=' + new Date().toISOString().slice(0,13) + '"><\/script>');</script>
 <script>
 const $ = id => document.getElementById(id);
+// ---- language: English or Traditional Chinese, remembered on this device ----
+const TEXT = {
+en: {papers:"Papers", starred:"Starred", library:"Library", other:"中文", older:"Older day", newer:"Newer day",
+  better:"better", worse:"worse", before:"before", after:"after", lowerBetter:"lower is better", higherBetter:"higher is better",
+  idea:"For your study:", published:d => `published ${d}`, oa:"open access",
+  foot:(basis, link) => `Figures are redrawn from numbers in the paper's ${basis}. ${link("Open the paper")} for the original figures.`,
+  basis:{}, starOn:"★ Starred", starOff:"☆ Star", none:"No papers yet. The daily update has not run.",
+  count:(n, d) => `${n} paper${n === 1 ? "" : "s"} for ${d}`, stale:". Today's update has not arrived yet; these are the most recent.", newest:", newest first.", end:".",
+  nStar:n => `${n} starred.`, noStar:"Nothing starred yet. Use ☆ Star on a paper to keep it here.",
+  search:"Search title, journal, author", q1only:"Q1 journals only", th:["Published","Paper","Journal","Status"],
+  lib:(a, b, c) => `${a} of ${b} papers since 2021 · ${c} summarised`, done:"Summarised", queue:"In queue",
+  lockT:"This copy is locked", lockP:"Enter your Bathy Daily passphrase. This device remembers it afterwards.", pass:"Passphrase", unlock:"Unlock",
+  unlocking:"Unlocking…", wrong:"Wrong passphrase.", fail:"Could not unlock on this browser.", changed:"The passphrase was changed. Enter the new one."},
+zh: {papers:"論文", starred:"收藏", library:"文獻庫", other:"EN", older:"前一天", newer:"後一天",
+  better:"較佳", worse:"較差", before:"之前", after:"之後", lowerBetter:"越低越好", higherBetter:"越高越好",
+  idea:"對你的研究：", published:d => `發表於 ${d}`, oa:"開放取用",
+  foot:(basis, link) => `圖表依論文${basis}中的數字重新繪製。原始圖表請${link("開啟論文")}查看。`,
+  basis:{"abstract":"摘要","full text":"全文"}, starOn:"★ 已收藏", starOff:"☆ 收藏", none:"目前沒有論文，每日更新尚未執行。",
+  count:(n, d) => `${d}，共 ${n} 篇論文`, stale:"。今天的更新尚未送達，以下是最近一次的內容。", newest:"，由新到舊排列。", end:"。",
+  nStar:n => `已收藏 ${n} 篇。`, noStar:"還沒有收藏的論文。在論文上點「☆ 收藏」即可保留在這裡。",
+  search:"搜尋標題、期刊、作者", q1only:"只看 Q1 期刊", th:["發表日期","論文","期刊","狀態"],
+  lib:(a, b, c) => `2021 年以來 ${b} 篇中的 ${a} 篇 · 已摘要 ${c} 篇`, done:"已摘要", queue:"待處理",
+  lockT:"此版本已上鎖", lockP:"請輸入你的 Bathy Daily 通行密語，這台裝置之後會記住。", pass:"通行密語", unlock:"解鎖",
+  unlocking:"解鎖中…", wrong:"通行密語錯誤。", fail:"無法在此瀏覽器解鎖。", changed:"通行密語已變更，請輸入新的通行密語。"}
+};
+let lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+try { const l = localStorage.getItem("bathy-lang"); if (TEXT[l]) lang = l; } catch(e){}
+let T = TEXT[lang], redraw = () => {};
+function setLang(l){
+  lang = l; T = TEXT[l];
+  document.documentElement.lang = l === "zh" ? "zh-Hant-TW" : "en";
+  $("t-day").textContent = T.papers; $("t-star").textContent = T.starred; $("t-lib").textContent = T.library;
+  $("lang").textContent = T.other; $("prev").title = T.older; $("next").title = T.newer;
+  redraw();
+}
+$("lang").onclick = () => { const l = lang === "zh" ? "en" : "zh"; try { localStorage.setItem("bathy-lang", l); } catch(e){} setLang(l); };
+setLang(lang);
+// Paper with its words swapped for the Chinese ones; numbers always come from the original entry.
+const zhCache = {};
+function local(p){
+  if (lang !== "zh" || !p.zh) return p;
+  if (zhCache[p.id]) return zhCache[p.id];
+  const q = JSON.parse(JSON.stringify(p));
+  for (const [path, text] of Object.entries(p.zh)){
+    const keys = path.split("."), last = keys.pop();
+    const o = keys.reduce((a, k) => a && a[k], q);
+    if (o && last in o) o[last] = text;
+  }
+  q.orig = p.title;
+  return zhCache[p.id] = q;
+}
 function start(D){
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const safeUrl = u => /^https?:\/\//.test(u||"") ? esc(u) : "#";
@@ -117,7 +170,7 @@ let dayIdx = days.length - 1, view = "day";
 let stars = {};
 try { stars = JSON.parse(localStorage.getItem("bathy-stars") || "{}"); } catch(e){}
 const saveStars = () => { try { localStorage.setItem("bathy-stars", JSON.stringify(stars)); } catch(e){} };
-const fmtDay = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+const fmtDay = iso => new Date(iso + "T12:00:00").toLocaleDateString(lang === "zh" ? "zh-TW" : undefined, {weekday:"short", day:"numeric", month:"short", year:"numeric"});
 const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
 const fmtNum = v => typeof v === "number" ? String(v) : esc(v);
 
@@ -137,9 +190,9 @@ function figCompare(f){
   return f.items.map(i => {
     const good = lower ? i.after < i.before : i.after > i.before;
     const pct = Math.round((i.after - i.before) / i.before * 100);
-    return `<div class="row pair"><div class="lab"><span>${esc(i.label)}</span><span class="delta ${good ? "good" : "bad"}">${pct > 0 ? "+" : ""}${pct}% ${good ? "better" : "worse"}</span></div>
-      <small><span>${esc(f.beforeLabel || "before")}</span><b>${esc(i.before)}</b></small><div class="track"><div class="fill" style="width:${i.before / max * 100}%"></div></div>
-      <small><span>${esc(f.afterLabel || "after")}</span><b>${esc(i.after)}</b></small><div class="track"><div class="fill ${good ? "hi" : "worse"}" style="width:${i.after / max * 100}%"></div></div></div>`;
+    return `<div class="row pair"><div class="lab"><span>${esc(i.label)}</span><span class="delta ${good ? "good" : "bad"}">${pct > 0 ? "+" : ""}${pct}% ${good ? T.better : T.worse}</span></div>
+      <small><span>${esc(f.beforeLabel || T.before)}</span><b>${esc(i.before)}</b></small><div class="track"><div class="fill" style="width:${i.before / max * 100}%"></div></div>
+      <small><span>${esc(f.afterLabel || T.after)}</span><b>${esc(i.after)}</b></small><div class="track"><div class="fill ${good ? "hi" : "worse"}" style="width:${i.after / max * 100}%"></div></div></div>`;
   }).join("");
 }
 function figFlow(f){
@@ -150,25 +203,27 @@ function figStats(f){
 }
 const FIG = {bars:figBars, range:figRange, compare:figCompare, flow:figFlow, stats:figStats};
 function figure(f){
-  const unit = f.unit ? `<div class="unit">${esc(f.unit)}${f.better ? ` · ${esc(f.better)} is better` : ""}</div>` : `<div class="unit">&nbsp;</div>`;
+  const unit = f.unit ? `<div class="unit">${esc(f.unit)}${f.better ? ` · ${f.better === "higher" ? T.higherBetter : T.lowerBetter}` : ""}</div>` : `<div class="unit">&nbsp;</div>`;
   return `<figure><h3>${esc(f.title)}</h3>${unit}${(FIG[f.type] || (() => ""))(f)}${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>`;
 }
 function card(p, n){
+  p = local(p);
   const pts = p.bullets.slice(0, 5).map(b => {
-    const m = /^For your study:\s*/i.exec(b);
-    return m ? `<li class="idea"><b>For your study:</b> ${esc(b.slice(m[0].length))}</li>` : `<li>${esc(b)}</li>`;
+    const m = /^(For your study:|對你的研究：)\s*/i.exec(b);
+    return m ? `<li class="idea"><b>${T.idea}</b>${lang === "zh" ? "" : " "}${esc(b.slice(m[0].length))}</li>` : `<li>${esc(b)}</li>`;
   }).join("");
   const on = !!stars[p.id];
   return `<article>
     <div class="meta">${n ? `<span class="num">${n}</span>` : ""}<span>${esc(p.journal)}</span>${p.q1 ? `<span class="chip q1">Q1</span>` : ""}
-      <span>published ${esc(p.date)}</span>${p.oa && p.oa !== "closed" ? `<span class="chip">open access</span>` : ""}
+      <span>${T.published(esc(p.date))}</span>${p.oa && p.oa !== "closed" ? `<span class="chip">${T.oa}</span>` : ""}
       ${(p.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
     <h2><a href="${safeUrl(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h2>
+    ${p.orig && p.orig !== p.title ? `<p class="orig">${esc(p.orig)}</p>` : ""}
     <p class="authors">${esc(p.authors)}</p>
     <ul class="pts">${pts}</ul>
     <div class="figs">${p.figs.slice(0, 3).map(figure).join("")}</div>
-    <div class="foot"><span>Figures are redrawn from numbers in the paper's ${esc(p.basis)}. <a href="${safeUrl(p.url)}" target="_blank" rel="noopener">Open the paper</a> for the original figures.</span>
-      <button class="star ${on ? "on" : ""}" data-star="${esc(p.id)}">${on ? "★ Starred" : "☆ Star"}</button></div>
+    <div class="foot"><span>${T.foot(esc(T.basis[p.basis] || p.basis), t => `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener">${t}</a>`)}</span>
+      <button class="star ${on ? "on" : ""}" data-star="${esc(p.id)}">${on ? T.starOn : T.starOff}</button></div>
   </article>`;
 }
 function render(){
@@ -176,25 +231,26 @@ function render(){
   $("days").style.visibility = view === "day" ? "visible" : "hidden";
   const m = $("main");
   if (view === "day"){
-    if (!days.length){ m.innerHTML = `<div class="empty">No papers yet. The daily update has not run.</div>`; return; }
+    if (!days.length){ m.innerHTML = `<div class="empty">${T.none}</div>`; return; }
     const day = days[dayIdx], list = D.papers.filter(p => p.shown === day);
     $("daylabel").textContent = fmtDay(day);
     $("prev").disabled = dayIdx === 0; $("next").disabled = dayIdx === days.length - 1;
     const latest = dayIdx === days.length - 1;
     const stale = latest && day < todayIso();
-    m.innerHTML = `<p class="note ${stale ? "stale" : ""}">${list.length} paper${list.length === 1 ? "" : "s"} for ${fmtDay(day)}${stale ? ". Today's update has not arrived yet; these are the most recent." : latest ? ", newest first." : "."}</p>`
+    m.innerHTML = `<p class="note ${stale ? "stale" : ""}">${T.count(list.length, fmtDay(day))}${stale ? T.stale : latest ? T.newest : T.end}</p>`
       + list.map((p, i) => card(p, i + 1)).join("");
   } else if (view === "star"){
     const list = D.papers.filter(p => stars[p.id]);
-    m.innerHTML = list.length ? `<p class="note">${list.length} starred.</p>` + list.map(p => card(p)).join("")
-      : `<div class="empty">Nothing starred yet. Use ☆ Star on a paper to keep it here.</div>`;
+    m.innerHTML = list.length ? `<p class="note">${T.nStar(list.length)}</p>` + list.map(p => card(p)).join("")
+      : `<div class="empty">${T.noStar}</div>`;
   } else {
-    m.innerHTML = `<div class="tools"><input type="search" id="q" placeholder="Search title, journal, author"><label><input type="checkbox" id="q1only"> Q1 journals only</label><span class="note" id="count" style="margin:0"></span></div><div class="tablewrap"><table><thead><tr><th>Published</th><th>Paper</th><th>Journal</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+    m.innerHTML = `<div class="tools"><input type="search" id="q" placeholder="${T.search}"><label><input type="checkbox" id="q1only"> ${T.q1only}</label><span class="note" id="count" style="margin:0"></span></div><div class="tablewrap"><table><thead><tr>${T.th.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody id="rows"></tbody></table></div>`;
+    const zhTitle = lang === "zh" ? Object.fromEntries(D.papers.filter(p => p.zh && p.zh.title).map(p => [p.id, p.zh.title])) : {};
     const draw = () => {
       const q = $("q").value.toLowerCase(), q1 = $("q1only").checked;
-      const list = D.backlog.filter(b => (!q1 || b.q1) && (!q || (b.title + " " + b.journal + " " + b.authors).toLowerCase().includes(q)));
-      $("count").textContent = `${list.length} of ${D.backlog.length} papers since 2021 · ${D.backlog.filter(b => b.read).length} summarised`;
-      $("rows").innerHTML = list.slice(0, 400).map(b => `<tr><td class="d">${esc(b.date)}</td><td><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a><br><span class="note">${esc(b.authors)}</span></td><td>${esc(b.journal)} ${b.q1 ? `<span class="chip q1">Q1</span>` : ""}</td><td>${b.read ? "Summarised" : "In queue"}</td></tr>`).join("");
+      const list = D.backlog.filter(b => (!q1 || b.q1) && (!q || (b.title + " " + (zhTitle[b.id] || "") + " " + b.journal + " " + b.authors).toLowerCase().includes(q)));
+      $("count").textContent = T.lib(list.length, D.backlog.length, D.backlog.filter(b => b.read).length);
+      $("rows").innerHTML = list.slice(0, 400).map(b => `<tr><td class="d">${esc(b.date)}</td><td><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">${esc(zhTitle[b.id] || b.title)}</a><br>${lang === "zh" && zhTitle[b.id] ? `<span class="note">${esc(b.title)}</span><br>` : ""}<span class="note">${esc(b.authors)}</span></td><td>${esc(b.journal)} ${b.q1 ? `<span class="chip q1">Q1</span>` : ""}</td><td>${b.read ? T.done : T.queue}</td></tr>`).join("");
     };
     $("q").oninput = draw; $("q1only").onchange = draw; draw();
   }
@@ -208,6 +264,16 @@ $("main").addEventListener("click", e => {
   const b = e.target.closest("[data-star]"); if (!b) return;
   const id = b.dataset.star; if (stars[id]) delete stars[id]; else stars[id] = 1; saveStars(); render();
 });
+// Language switch: stay at the same place in the same paper, and keep a typed library search.
+redraw = () => {
+  const box = a => a.getBoundingClientRect(), arts = () => [...document.querySelectorAll("article")];
+  const i = scrollY > 0 ? arts().findIndex(a => box(a).bottom > 80) : -1;
+  const at = i < 0 ? 0 : (80 - box(arts()[i]).top) / box(arts()[i]).height;
+  const q = $("q") && $("q").value, q1 = $("q1only") && $("q1only").checked;
+  render();
+  if ($("q")){ $("q").value = q || ""; $("q1only").checked = !!q1; $("q").oninput(); }
+  if (i >= 0 && arts()[i]){ const b = box(arts()[i]); scrollBy(0, b.top + at * b.height - 80); }
+};
 render();
 }
 
@@ -229,17 +295,18 @@ async function deriveKey(pass, box){
 }
 function lockScreen(box, msg){
   document.querySelector("nav").style.visibility = "hidden"; $("days").style.visibility = "hidden";
-  $("main").innerHTML = `<form class="lock" id="lockform"><h2>This copy is locked</h2><p class="note">Enter your Bathy Daily passphrase. This device remembers it afterwards.</p>
-    <input type="password" id="pass" autocomplete="current-password" placeholder="Passphrase" autofocus>
-    <button class="on" id="go">Unlock</button><p class="note stale" id="lockmsg">${msg || ""}</p></form>`;
+  redraw = () => lockScreen(box, msg);
+  $("main").innerHTML = `<form class="lock" id="lockform"><h2>${T.lockT}</h2><p class="note">${T.lockP}</p>
+    <input type="password" id="pass" autocomplete="current-password" placeholder="${T.pass}" autofocus>
+    <button class="on" id="go">${T.unlock}</button><p class="note stale" id="lockmsg">${msg ? T[msg] : ""}</p></form>`;
   $("lockform").onsubmit = async e => {
-    e.preventDefault(); $("go").disabled = true; $("lockmsg").textContent = "Unlocking…";
+    e.preventDefault(); $("go").disabled = true; $("lockmsg").textContent = T.unlocking;
     try {
       const key = await deriveKey($("pass").value, box), data = await unlock(box, key);
-      if (!data){ $("lockmsg").textContent = "Wrong passphrase."; $("go").disabled = false; return; }
+      if (!data){ $("lockmsg").textContent = T.wrong; $("go").disabled = false; return; }
       try { localStorage.setItem("bathy-key", hex(key)); } catch(e){}
       document.querySelector("nav").style.visibility = "visible"; start(data);
-    } catch(err){ $("lockmsg").textContent = "Could not unlock on this browser."; $("go").disabled = false; }
+    } catch(err){ $("lockmsg").textContent = T.fail; $("go").disabled = false; }
   };
 }
 (async function boot(){
@@ -250,7 +317,7 @@ function lockScreen(box, msg){
   if (!box) return start({papers:[], backlog:[], built:""});
   let saved = null; try { saved = localStorage.getItem("bathy-key"); } catch(e){}
   if (saved){ try { const data = await unlock(box, unhex(saved)); if (data) return start(data); } catch(e){} }
-  lockScreen(box, saved ? "The passphrase was changed. Enter the new one." : "");
+  lockScreen(box, saved ? "changed" : "");
 })();
 </script>
 </body>
